@@ -21,6 +21,22 @@ export interface TuringMachineConfig {
   tape: string[];
 }
 
+export interface ExecutionLogEntry {
+  step: number;
+  currentState: string;
+  headPosition: number;
+  symbolRead: string;
+  ruleFired: string;
+  actionTaken: string;
+}
+
+export interface ComputationMetrics {
+  totalSteps: number;
+  tapeCellsUsed: number;
+  finalState: string;
+  isAccepted: boolean;
+}
+
 export interface TuringMachineState {
   tape: string[];
   headPosition: number;
@@ -29,4 +45,6 @@ export interface TuringMachineState {
   isRunning: boolean;
   isHalted: boolean;
   isAccepted: boolean;
+  executionLog: ExecutionLogEntry[];
+  metrics?: ComputationMetrics;
 }

@@ -1,31 +1,61 @@
 import { Button } from '@/components/ui/button';
-import { Play, Pause, RotateCcw, SkipForward } from 'lucide-react';
+import { Play, Pause, RotateCcw, SkipForward, Gauge, Keyboard, Edit } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+export type ExecutionSpeed = 'slow' | 'medium' | 'fast' | 'instant';
 
 interface ControlPanelProps {
   isRunning: boolean;
   isHalted: boolean;
   step: number;
+  speed: ExecutionSpeed;
   onPlay: () => void;
   onPause: () => void;
   onStep: () => void;
   onReset: () => void;
+  onSpeedChange: (speed: ExecutionSpeed) => void;
+  onCustomInput: () => void;
 }
 
 export const ControlPanel = ({
   isRunning,
   isHalted,
   step,
+  speed,
   onPlay,
   onPause,
   onStep,
   onReset,
+  onSpeedChange,
+  onCustomInput,
 }: ControlPanelProps) => {
+  const speedLabels = {
+    slow: '🐢 Slow (500ms)',
+    medium: '🚶 Medium (200ms)',
+    fast: '🏃 Fast (50ms)',
+    instant: '⚡ Instant',
+  };
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="space-y-1">
           <h3 className="text-2xl font-bold text-foreground">Controls</h3>
           <p className="text-sm text-muted-foreground">Step: {step}</p>
+        </div>
+        
+        <div className="flex items-center gap-2">
+          <Gauge className="w-4 h-4 text-primary" />
+          <Select value={speed} onValueChange={(value) => onSpeedChange(value as ExecutionSpeed)}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="slow">{speedLabels.slow}</SelectItem>
+              <SelectItem value="medium">{speedLabels.medium}</SelectItem>
+              <SelectItem value="fast">{speedLabels.fast}</SelectItem>
+              <SelectItem value="instant">{speedLabels.instant}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -72,6 +102,23 @@ export const ControlPanel = ({
           <RotateCcw className="w-5 h-5 mr-2" />
           Reset
         </Button>
+
+        <Button
+          onClick={onCustomInput}
+          size="lg"
+          variant="outline"
+          className="border-secondary/50 hover:border-secondary hover:bg-secondary/10"
+        >
+          <Edit className="w-5 h-5 mr-2" />
+          Custom Input
+        </Button>
+      </div>
+
+      <div className="text-xs text-muted-foreground border-t border-border pt-3 mt-3">
+        <div className="flex items-center gap-2">
+          <Keyboard className="w-3 h-3" />
+          <span>Keyboard: [Enter] Step | [Space] Run/Pause | [R] Reset</span>
+        </div>
       </div>
     </div>
   );

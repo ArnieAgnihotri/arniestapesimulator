@@ -3,18 +3,24 @@ import { TuringMachine, EXAMPLES } from '@/lib/turing-machine';
 import { TuringMachineConfig } from '@/types/turing-machine';
 import { TuringTape } from '@/components/TuringTape';
 import { StateDisplay } from '@/components/StateDisplay';
-import { ControlPanel } from '@/components/ControlPanel';
+import { ControlPanel, ExecutionSpeed } from '@/components/ControlPanel';
 import { TransitionTable } from '@/components/TransitionTable';
 import { ExampleSelector } from '@/components/ExampleSelector';
+import { ExecutionLog } from '@/components/ExecutionLog';
+import { StateDiagram } from '@/components/StateDiagram';
+import { ComputationMetrics } from '@/components/ComputationMetrics';
+import { TapeInputDialog } from '@/components/TapeInputDialog';
 import { toast } from 'sonner';
 import { Cpu } from 'lucide-react';
 
 const Index = () => {
-  const [config, setConfig] = useState<TuringMachineConfig>(EXAMPLES.binaryIncrement());
+  const [config, setConfig] = useState<TuringMachineConfig>(EXAMPLES.unaryAdder());
   const [machine, setMachine] = useState<TuringMachine>(
     new TuringMachine(config, config.tape)
   );
   const [machineState, setMachineState] = useState(machine.getState());
+  const [speed, setSpeed] = useState<ExecutionSpeed>('medium');
+  const [showTapeInput, setShowTapeInput] = useState(false);
   const intervalRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -25,6 +31,35 @@ const Index = () => {
     };
   }, []);
 
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !machineState.isRunning && !machineState.isHalted) {
+        handleStep();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        if (machineState.isRunning) {
+          handlePause();
+        } else if (!machineState.isHalted) {
+          handlePlay();
+        }
+      } else if (e.key.toLowerCase() === 'r') {
+        handleReset();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [machineState.isRunning, machineState.isHalted]);
+
+  const getSpeedDelay = (speed: ExecutionSpeed): number => {
+    switch (speed) {
+      case 'slow': return 500;
+      case 'medium': return 200;
+      case 'fast': return 50;
+      case 'instant': return 0;
+    }
+  };
+
   const handlePlay = () => {
     if (machineState.isHalted) {
       toast.error('Machine has halted. Reset to continue.');
@@ -34,27 +69,47 @@ const Index = () => {
     machine.setRunning(true);
     setMachineState({ ...machine.getState(), isRunning: true });
 
-    intervalRef.current = window.setInterval(() => {
-      const canContinue = machine.step();
-      const newState = machine.getState();
-      setMachineState(newState);
+    const delay = getSpeedDelay(speed);
 
-      if (!canContinue || newState.isHalted) {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-          intervalRef.current = null;
-        }
-        machine.setRunning(false);
-        
-        if (newState.isHalted) {
-          toast.success(
-            newState.isAccepted
-              ? '✓ Machine accepted the input!'
-              : '✗ Machine rejected the input.'
-          );
-        }
+    if (delay === 0) {
+      // Instant mode - run to completion
+      while (machine.step()) {
+        // Keep stepping
       }
-    }, 500);
+      const finalState = machine.getState();
+      setMachineState(finalState);
+      machine.setRunning(false);
+      
+      if (finalState.isHalted) {
+        toast.success(
+          finalState.isAccepted
+            ? '✓ Machine accepted the input!'
+            : '✗ Machine rejected the input.'
+        );
+      }
+    } else {
+      intervalRef.current = window.setInterval(() => {
+        const canContinue = machine.step();
+        const newState = machine.getState();
+        setMachineState(newState);
+
+        if (!canContinue || newState.isHalted) {
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+            intervalRef.current = null;
+          }
+          machine.setRunning(false);
+          
+          if (newState.isHalted) {
+            toast.success(
+              newState.isAccepted
+                ? '✓ Machine accepted the input!'
+                : '✗ Machine rejected the input.'
+            );
+          }
+        }
+      }, delay);
+    }
   };
 
   const handlePause = () => {
@@ -197,6 +252,36 @@ const Index = () => {
     }
   };
 
+  const handleSpeedChange = (newSpeed: ExecutionSpeed) => {
+    setSpeed(newSpeed);
+    
+    // If running, restart with new speed
+    if (machineState.isRunning) {
+      handlePause();
+      setTimeout(() => handlePlay(), 100);
+    }
+  };
+
+  const handleCustomInput = () => {
+    setShowTapeInput(true);
+  };
+
+  const handleTapeSubmit = (newTape: string[]) => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    
+    const newConfig = { ...config, tape: newTape };
+    setConfig(newConfig);
+    
+    const newMachine = new TuringMachine(newConfig, newTape);
+    setMachine(newMachine);
+    setMachineState(newMachine.getState());
+    
+    toast.success('Custom tape loaded successfully');
+  };
+
   return (
     <div className="min-h-screen p-6 md:p-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -234,12 +319,42 @@ const Index = () => {
             isRunning={machineState.isRunning}
             isHalted={machineState.isHalted}
             step={machineState.step}
+            speed={speed}
             onPlay={handlePlay}
             onPause={handlePause}
             onStep={handleStep}
             onReset={handleReset}
+            onSpeedChange={handleSpeedChange}
+            onCustomInput={handleCustomInput}
           />
         </div>
+
+        {/* Live Execution Log and State Diagram */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+            <ExecutionLog
+              log={machineState.executionLog}
+              currentEntry={machineState.executionLog[machineState.executionLog.length - 1]}
+            />
+          </div>
+
+          <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+            <StateDiagram
+              states={config.states}
+              currentState={machineState.currentState}
+            />
+          </div>
+        </div>
+
+        {/* Computation Metrics */}
+        {machineState.metrics && (
+          <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+            <ComputationMetrics
+              metrics={machineState.metrics}
+              finalTape={machineState.tape}
+            />
+          </div>
+        )}
 
         {/* State Display */}
         <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
@@ -259,6 +374,14 @@ const Index = () => {
           />
         </div>
       </div>
+
+      {/* Tape Input Dialog */}
+      <TapeInputDialog
+        open={showTapeInput}
+        onOpenChange={setShowTapeInput}
+        onSubmit={handleTapeSubmit}
+        currentTape={config.tape}
+      />
     </div>
   );
 };

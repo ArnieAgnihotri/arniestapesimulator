@@ -1,11 +1,13 @@
-import { TuringMachineConfig, TuringMachineState, State, Transition } from '@/types/turing-machine';
+import { TuringMachineConfig, TuringMachineState, State, Transition, ExecutionLogEntry } from '@/types/turing-machine';
 
 export class TuringMachine {
   private config: TuringMachineConfig;
   private state: TuringMachineState;
+  private maxTapeSize: number = 0;
 
   constructor(config: TuringMachineConfig, initialTape: string[]) {
     this.config = config;
+    this.maxTapeSize = initialTape.length;
     this.state = {
       tape: [...initialTape],
       headPosition: 0,
@@ -14,6 +16,7 @@ export class TuringMachine {
       isRunning: false,
       isHalted: false,
       isAccepted: false,
+      executionLog: [],
     };
   }
 
@@ -27,6 +30,7 @@ export class TuringMachine {
     const currentState = this.config.states.get(this.state.currentState);
     if (!currentState) {
       this.state.isHalted = true;
+      this.computeMetrics();
       return false;
     }
 
@@ -34,11 +38,13 @@ export class TuringMachine {
     if (currentState.isAccept) {
       this.state.isHalted = true;
       this.state.isAccepted = true;
+      this.computeMetrics();
       return false;
     }
     if (currentState.isReject) {
       this.state.isHalted = true;
       this.state.isAccepted = false;
+      this.computeMetrics();
       return false;
     }
 
@@ -48,8 +54,20 @@ export class TuringMachine {
 
     if (!transition) {
       this.state.isHalted = true;
+      this.computeMetrics();
       return false;
     }
+
+    // Create log entry
+    const moveSymbol = transition.move === 'L' ? 'Left' : transition.move === 'R' ? 'Right' : 'Stay';
+    const logEntry: ExecutionLogEntry = {
+      step: this.state.step + 1,
+      currentState: this.state.currentState,
+      headPosition: this.state.headPosition,
+      symbolRead: currentSymbol,
+      ruleFired: `(${this.state.currentState}, '${currentSymbol}') → (${transition.nextState}, '${transition.write}', ${transition.move})`,
+      actionTaken: `Wrote '${transition.write}', Moved ${moveSymbol}, Set State to ${transition.nextState}`,
+    };
 
     // Execute transition
     this.state.tape[this.state.headPosition] = transition.write;
@@ -65,14 +83,28 @@ export class TuringMachine {
       }
     }
 
+    // Track max tape size
+    this.maxTapeSize = Math.max(this.maxTapeSize, this.state.tape.length);
+
     // Change state
     this.state.currentState = transition.nextState;
     this.state.step++;
+    this.state.executionLog.push(logEntry);
 
     return true;
   }
 
+  private computeMetrics() {
+    this.state.metrics = {
+      totalSteps: this.state.step,
+      tapeCellsUsed: this.maxTapeSize,
+      finalState: this.state.currentState,
+      isAccepted: this.state.isAccepted,
+    };
+  }
+
   reset(initialTape: string[]) {
+    this.maxTapeSize = initialTape.length;
     this.state = {
       tape: [...initialTape],
       headPosition: 0,
@@ -81,6 +113,7 @@ export class TuringMachine {
       isRunning: false,
       isHalted: false,
       isAccepted: false,
+      executionLog: [],
     };
   }
 
