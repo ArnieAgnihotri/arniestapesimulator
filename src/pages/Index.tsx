@@ -99,7 +99,7 @@ const Index = () => {
     toast.info('Machine reset');
   };
 
-  const handleSelectExample = (example: 'binaryIncrement' | 'palindrome') => {
+  const handleSelectExample = (example: 'unaryAdder' | 'binaryIncrement' | 'palindrome' | 'binaryCopier') => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
@@ -113,10 +113,88 @@ const Index = () => {
     setMachineState(newMachine.getState());
     
     const exampleNames = {
+      unaryAdder: 'Unary Adder',
       binaryIncrement: 'Binary Increment',
       palindrome: 'Palindrome Checker',
+      binaryCopier: 'Binary Copier',
     };
     toast.success(`Loaded ${exampleNames[example]} example`);
+  };
+
+  const handleLoadFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      // Convert arrays back to Maps
+      const states = new Map<string, any>();
+      for (const [name, state] of Object.entries(data.states as any)) {
+        const stateData = state as any;
+        states.set(name, {
+          name: stateData.name,
+          transitions: new Map(Object.entries(stateData.transitions)),
+          isAccept: stateData.isAccept,
+          isReject: stateData.isReject,
+        });
+      }
+      
+      const newConfig: TuringMachineConfig = {
+        states,
+        initialState: data.initialState,
+        blank: data.blank,
+        tape: data.tape,
+      };
+      
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+      
+      setConfig(newConfig);
+      const newMachine = new TuringMachine(newConfig, newConfig.tape);
+      setMachine(newMachine);
+      setMachineState(newMachine.getState());
+      
+      toast.success('Program loaded successfully');
+    } catch (error) {
+      toast.error('Failed to load program file');
+    }
+  };
+
+  const handleSaveFile = () => {
+    try {
+      // Convert Maps to objects for JSON serialization
+      const statesObj: any = {};
+      config.states.forEach((state, name) => {
+        const transitionsObj: any = {};
+        state.transitions.forEach((transition, symbol) => {
+          transitionsObj[symbol] = transition;
+        });
+        statesObj[name] = {
+          ...state,
+          transitions: transitionsObj,
+        };
+      });
+      
+      const data = {
+        states: statesObj,
+        initialState: config.initialState,
+        blank: config.blank,
+        tape: config.tape,
+      };
+      
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'turing-machine-program.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      toast.success('Program saved successfully');
+    } catch (error) {
+      toast.error('Failed to save program file');
+    }
   };
 
   return (
@@ -137,7 +215,11 @@ const Index = () => {
 
         {/* Example Selector */}
         <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
-          <ExampleSelector onSelectExample={handleSelectExample} />
+          <ExampleSelector 
+            onSelectExample={handleSelectExample}
+            onLoadFile={handleLoadFile}
+            onSaveFile={handleSaveFile}
+          />
         </div>
 
         {/* Main Visualization */}

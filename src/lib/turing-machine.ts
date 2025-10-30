@@ -91,6 +91,31 @@ export class TuringMachine {
 
 // Predefined Turing Machine examples
 export const EXAMPLES = {
+  unaryAdder: (): TuringMachineConfig => {
+    const states = new Map<string, State>();
+    
+    states.set('q0', {
+      name: 'q0',
+      transitions: new Map([
+        ['1', { read: '1', write: '1', move: 'R', nextState: 'q0' }],
+        ['_', { read: '_', write: '1', move: 'N', nextState: 'qaccept' }],
+      ]),
+    });
+
+    states.set('qaccept', {
+      name: 'qaccept',
+      transitions: new Map(),
+      isAccept: true,
+    });
+
+    return {
+      states,
+      initialState: 'q0',
+      blank: '_',
+      tape: ['1', '1', '1'],
+    };
+  },
+
   binaryIncrement: (): TuringMachineConfig => {
     const states = new Map<string, State>();
     
@@ -192,6 +217,103 @@ export const EXAMPLES = {
       initialState: 'q0',
       blank: '_',
       tape: ['1', '0', '1', '0', '1'],
+    };
+  },
+
+  binaryCopier: (): TuringMachineConfig => {
+    const states = new Map<string, State>();
+    
+    // Find start and mark first symbol
+    states.set('q0', {
+      name: 'q0',
+      transitions: new Map([
+        ['0', { read: '0', write: 'X', move: 'R', nextState: 'q1_0' }],
+        ['1', { read: '1', write: 'X', move: 'R', nextState: 'q1_1' }],
+        ['_', { read: '_', write: '_', move: 'L', nextState: 'q_restore' }],
+      ]),
+    });
+
+    // Move to copy area for 0
+    states.set('q1_0', {
+      name: 'q1_0',
+      transitions: new Map([
+        ['0', { read: '0', write: '0', move: 'R', nextState: 'q1_0' }],
+        ['1', { read: '1', write: '1', move: 'R', nextState: 'q1_0' }],
+        ['X', { read: 'X', write: 'X', move: 'R', nextState: 'q1_0' }],
+        ['_', { read: '_', write: '_', move: 'R', nextState: 'q2_0' }],
+      ]),
+    });
+
+    // Move to end of copied section for 0
+    states.set('q2_0', {
+      name: 'q2_0',
+      transitions: new Map([
+        ['0', { read: '0', write: '0', move: 'R', nextState: 'q2_0' }],
+        ['1', { read: '1', write: '1', move: 'R', nextState: 'q2_0' }],
+        ['_', { read: '_', write: '0', move: 'L', nextState: 'q3' }],
+      ]),
+    });
+
+    // Move to copy area for 1
+    states.set('q1_1', {
+      name: 'q1_1',
+      transitions: new Map([
+        ['0', { read: '0', write: '0', move: 'R', nextState: 'q1_1' }],
+        ['1', { read: '1', write: '1', move: 'R', nextState: 'q1_1' }],
+        ['X', { read: 'X', write: 'X', move: 'R', nextState: 'q1_1' }],
+        ['_', { read: '_', write: '_', move: 'R', nextState: 'q2_1' }],
+      ]),
+    });
+
+    // Move to end of copied section for 1
+    states.set('q2_1', {
+      name: 'q2_1',
+      transitions: new Map([
+        ['0', { read: '0', write: '0', move: 'R', nextState: 'q2_1' }],
+        ['1', { read: '1', write: '1', move: 'R', nextState: 'q2_1' }],
+        ['_', { read: '_', write: '1', move: 'L', nextState: 'q3' }],
+      ]),
+    });
+
+    // Return to start
+    states.set('q3', {
+      name: 'q3',
+      transitions: new Map([
+        ['0', { read: '0', write: '0', move: 'L', nextState: 'q3' }],
+        ['1', { read: '1', write: '1', move: 'L', nextState: 'q3' }],
+        ['_', { read: '_', write: '_', move: 'L', nextState: 'q3' }],
+        ['X', { read: 'X', write: 'X', move: 'R', nextState: 'q0' }],
+      ]),
+    });
+
+    // Restore X marks to original symbols
+    states.set('q_restore', {
+      name: 'q_restore',
+      transitions: new Map([
+        ['X', { read: 'X', write: 'X', move: 'L', nextState: 'q_restore' }],
+        ['_', { read: '_', write: '_', move: 'R', nextState: 'q_restore2' }],
+      ]),
+    });
+
+    states.set('q_restore2', {
+      name: 'q_restore2',
+      transitions: new Map([
+        ['X', { read: 'X', write: '1', move: 'R', nextState: 'q_restore2' }],
+        ['_', { read: '_', write: '_', move: 'N', nextState: 'qaccept' }],
+      ]),
+    });
+
+    states.set('qaccept', {
+      name: 'qaccept',
+      transitions: new Map(),
+      isAccept: true,
+    });
+
+    return {
+      states,
+      initialState: 'q0',
+      blank: '_',
+      tape: ['1', '1', '0'],
     };
   },
 };
