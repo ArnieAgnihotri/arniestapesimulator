@@ -1,5 +1,5 @@
 import { State } from '@/types/turing-machine';
-import { Network } from 'lucide-react';
+import { Network, ChevronRight } from 'lucide-react';
 
 interface StateDiagramProps {
   states: Map<string, State>;
@@ -11,53 +11,77 @@ export const StateDiagram = ({ states, currentState }: StateDiagramProps) => {
   
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
+      <div className="section-header">
         <Network className="w-5 h-5 text-primary" />
-        <h3 className="text-xl font-bold text-foreground">State Diagram</h3>
+        <h3 className="text-lg font-bold text-foreground tracking-tight">State Diagram</h3>
       </div>
 
-      <div className="p-6 rounded-lg border border-border bg-card/50 font-mono text-sm">
-        <div className="space-y-3">
+      <div className="p-5 rounded-xl border border-border bg-card/30">
+        {/* Horizontal flow layout */}
+        <div className="flex flex-wrap items-center gap-2">
           {stateArray.map((state, index) => {
             const isCurrent = state.name === currentState;
             const isAccept = state.isAccept;
             const isReject = state.isReject;
+            const isLast = index === stateArray.length - 1;
             
             return (
               <div key={state.name} className="flex items-center gap-2">
-                {isCurrent && (
-                  <span className="text-primary font-bold animate-pulse">→</span>
-                )}
                 <div
                   className={`
-                    px-4 py-2 rounded-lg border-2 transition-all
+                    relative px-4 py-2.5 rounded-xl border-2 font-mono text-sm font-bold
+                    transition-all duration-300 select-none
                     ${isCurrent 
-                      ? 'border-primary bg-primary/20 text-primary scale-105 glow-primary' 
+                      ? 'border-primary bg-primary/15 text-primary' 
                       : isAccept
-                        ? 'border-green-500/50 bg-green-500/10'
+                        ? 'border-green-500/40 bg-green-500/8 text-green-500'
                         : isReject
-                          ? 'border-red-500/50 bg-red-500/10'
-                          : 'border-border bg-card'
+                          ? 'border-red-500/40 bg-red-500/8 text-red-500'
+                          : 'border-border bg-card text-foreground/70 hover:border-primary/30 hover:bg-primary/5'
                     }
                   `}
+                  style={isCurrent ? { boxShadow: 'var(--glow-primary)' } : undefined}
                 >
-                  <span className="font-bold">{state.name}</span>
-                  {isAccept && <span className="ml-2 text-green-500 text-xs">(ACCEPT)</span>}
-                  {isReject && <span className="ml-2 text-red-500 text-xs">(REJECT)</span>}
+                  {/* Pulse ring for active state */}
+                  {isCurrent && (
+                    <div className="absolute inset-0 rounded-xl animate-pulse-ring pointer-events-none" />
+                  )}
+
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    {isCurrent && (
+                      <span className="relative flex h-1.5 w-1.5">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
+                      </span>
+                    )}
+                    {state.name}
+                  </span>
+
+                  {/* Accept/Reject badge */}
+                  {(isAccept || isReject) && (
+                    <span className={`
+                      absolute -top-2 -right-2 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider
+                      ${isAccept ? 'bg-green-500 text-white' : 'bg-red-500 text-white'}
+                    `}>
+                      {isAccept ? 'ACC' : 'REJ'}
+                    </span>
+                  )}
                 </div>
                 
-                {!isAccept && !isReject && index < stateArray.length - 1 && (
-                  <span className="text-muted-foreground">→</span>
+                {/* Connector arrow */}
+                {!isLast && (
+                  <ChevronRight className="w-4 h-4 text-muted-foreground/30 flex-shrink-0" />
                 )}
               </div>
             );
           })}
         </div>
 
-        <div className="mt-6 pt-4 border-t border-border">
-          <div className="text-xs text-muted-foreground">
-            <span className="font-bold">Current State:</span>
-            <span className="ml-2 text-primary">{currentState}</span>
+        {/* Current state info */}
+        <div className="mt-5 pt-4 border-t border-border/50">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="font-medium">Active:</span>
+            <span className="font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">{currentState}</span>
           </div>
         </div>
       </div>

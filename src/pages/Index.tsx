@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { TuringMachine, EXAMPLES } from '@/lib/turing-machine';
 import { TuringMachineConfig } from '@/types/turing-machine';
 import { TuringTape } from '@/components/TuringTape';
@@ -10,8 +10,10 @@ import { ExecutionLog } from '@/components/ExecutionLog';
 import { StateDiagram } from '@/components/StateDiagram';
 import { ComputationMetrics } from '@/components/ComputationMetrics';
 import { TapeInputDialog } from '@/components/TapeInputDialog';
+import { ProgramEditorDialog } from '@/components/ProgramEditorDialog';
+import { configToCode, parseCodeToConfig } from '@/lib/tm-parser';
 import { toast } from 'sonner';
-import { Cpu } from 'lucide-react';
+import { Cpu, Sun, Moon, Linkedin } from 'lucide-react';
 
 const Index = () => {
   const [config, setConfig] = useState<TuringMachineConfig>(EXAMPLES.unaryAdder());
@@ -21,7 +23,26 @@ const Index = () => {
   const [machineState, setMachineState] = useState(machine.getState());
   const [speed, setSpeed] = useState<ExecutionSpeed>('medium');
   const [showTapeInput, setShowTapeInput] = useState(false);
+  const [showProgramEditor, setShowProgramEditor] = useState(false);
+  const [editorInitialCode, setEditorInitialCode] = useState('');
+  const [isDark, setIsDark] = useState(true);
   const intervalRef = useRef<number | null>(null);
+
+  // Theme toggle
+  const toggleTheme = useCallback(() => {
+    const html = document.documentElement;
+    html.classList.add('theme-transition');
+    setIsDark(prev => {
+      const next = !prev;
+      if (next) {
+        html.classList.add('dark');
+      } else {
+        html.classList.remove('dark');
+      }
+      return next;
+    });
+    setTimeout(() => html.classList.remove('theme-transition'), 400);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -155,50 +176,20 @@ const Index = () => {
   };
 
   const handleSelectExample = (example: 'unaryAdder' | 'binaryIncrement' | 'palindrome' | 'binaryCopier') => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-
     const newConfig = EXAMPLES[example]();
-    setConfig(newConfig);
-    
-    const newMachine = new TuringMachine(newConfig, newConfig.tape);
-    setMachine(newMachine);
-    setMachineState(newMachine.getState());
-    
-    const exampleNames = {
-      unaryAdder: 'Unary Adder',
-      binaryIncrement: 'Binary Increment',
-      palindrome: 'Palindrome Checker',
-      binaryCopier: 'Binary Copier',
-    };
-    toast.success(`Loaded ${exampleNames[example]} example`);
+    const code = configToCode(newConfig);
+    setEditorInitialCode(code);
+    setShowProgramEditor(true);
   };
 
-  const handleLoadFile = async (file: File) => {
+  const handleOpenEditor = () => {
+    setEditorInitialCode(configToCode(config));
+    setShowProgramEditor(true);
+  };
+
+  const handleLoadConfig = (configText: string) => {
     try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-      
-      // Convert arrays back to Maps
-      const states = new Map<string, any>();
-      for (const [name, state] of Object.entries(data.states as any)) {
-        const stateData = state as any;
-        states.set(name, {
-          name: stateData.name,
-          transitions: new Map(Object.entries(stateData.transitions)),
-          isAccept: stateData.isAccept,
-          isReject: stateData.isReject,
-        });
-      }
-      
-      const newConfig: TuringMachineConfig = {
-        states,
-        initialState: data.initialState,
-        blank: data.blank,
-        tape: data.tape,
-      };
+      const newConfig = parseCodeToConfig(configText);
       
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
@@ -210,45 +201,62 @@ const Index = () => {
       setMachine(newMachine);
       setMachineState(newMachine.getState());
       
-      toast.success('Program loaded successfully');
+      toast.success('Program compiled and loaded successfully');
+    } catch (error: any) {
+      toast.error(`Compilation Error: ${error.message}`);
+    }
+  };
+
+  const handleLoadFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      let code = text;
+      
+      try {
+        const data = JSON.parse(text);
+        if (data.states && data.initialState) {
+          const states = new Map<string, State>();
+          for (const [name, state] of Object.entries(data.states as Record<string, unknown>)) {
+            const stateData = state as Record<string, unknown>;
+            states.set(name, {
+              name: stateData.name as string,
+              transitions: new Map(Object.entries(stateData.transitions as Record<string, Transition>)),
+              isAccept: stateData.isAccept as boolean,
+              isReject: stateData.isReject as boolean,
+            });
+          }
+          const parsedConfig = {
+            states,
+            initialState: data.initialState,
+            blank: data.blank,
+            tape: data.tape,
+          };
+          code = configToCode(parsedConfig);
+        }
+      } catch (e) {
+        // Not JSON, assume plain text
+      }
+      
+      setEditorInitialCode(code);
+      setShowProgramEditor(true);
     } catch (error) {
-      toast.error('Failed to load program file');
+      toast.error('Failed to read program file');
     }
   };
 
   const handleSaveFile = () => {
     try {
-      // Convert Maps to objects for JSON serialization
-      const statesObj: any = {};
-      config.states.forEach((state, name) => {
-        const transitionsObj: any = {};
-        state.transitions.forEach((transition, symbol) => {
-          transitionsObj[symbol] = transition;
-        });
-        statesObj[name] = {
-          ...state,
-          transitions: transitionsObj,
-        };
-      });
-      
-      const data = {
-        states: statesObj,
-        initialState: config.initialState,
-        blank: config.blank,
-        tape: config.tape,
-      };
-      
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const code = configToCode(config);
+      const blob = new Blob([code], { type: 'text/plain' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'turing-machine-program.json';
+      a.download = 'turing-program.tm';
       a.click();
       URL.revokeObjectURL(url);
-      
       toast.success('Program saved successfully');
     } catch (error) {
-      toast.error('Failed to save program file');
+      toast.error('Failed to save program');
     }
   };
 
@@ -283,32 +291,75 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen p-6 md:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header */}
-        <header className="text-center space-y-4">
-          <div className="flex items-center justify-center gap-3">
-            <Cpu className="w-12 h-12 text-primary animate-pulse-slow glow-primary" />
-            <h1 className="text-5xl md:text-6xl font-bold text-foreground">
-              Turing Machine
-            </h1>
+    <div className="min-h-screen p-4 md:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+
+        {/* ─── Header Navbar ─── */}
+        <header className="glass-card rounded-2xl px-6 py-4">
+          <div className="flex items-center justify-between gap-4">
+            {/* Left — Credits */}
+            <div className="flex-shrink-0 text-left leading-tight hidden md:block">
+              <p className="text-[11px] text-muted-foreground tracking-wide">
+                Created by{' '}
+                <a
+                  href="https://www.linkedin.com/in/arnav-agnihotri-694173253/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-foreground hover:text-primary transition-colors duration-200 inline-flex items-center gap-1"
+                >
+                  ARNAV AGNIHOTRI
+                  <Linkedin className="w-3 h-3 text-primary/70" />
+                </a>{' '}
+                <span className="text-muted-foreground/60 font-mono text-[10px]">RA2411003011110</span>
+              </p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">
+                Under the tutelage of{' '}
+                <span className="font-medium text-foreground/70">Dr. K Deeba</span>{' '}
+                &amp;{' '}
+                <span className="font-medium text-foreground/70">Dr. Girirajan S</span>
+                <span className="text-muted-foreground/50"> — Dept. of Computing Technologies</span>
+              </p>
+            </div>
+
+            {/* Center — Title */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="relative">
+                <Cpu className="w-8 h-8 text-primary animate-float" />
+                <div className="absolute inset-0 animate-pulse-ring rounded-full" />
+              </div>
+              <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground whitespace-nowrap tracking-tight">
+                Turing Machine Simulator
+              </h1>
+            </div>
+
+            {/* Right — Theme Toggle */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <button
+                onClick={toggleTheme}
+                className="relative w-10 h-10 rounded-xl border border-border bg-secondary/50 hover:bg-secondary flex items-center justify-center transition-all duration-300 hover:scale-105 active:scale-95"
+                aria-label="Toggle theme"
+              >
+                {isDark ? (
+                  <Sun className="w-[18px] h-[18px] text-amber-400 transition-transform duration-300" />
+                ) : (
+                  <Moon className="w-[18px] h-[18px] text-indigo-500 transition-transform duration-300" />
+                )}
+              </button>
+            </div>
           </div>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Interactive simulator with beautiful visualizations and dynamic animations
-          </p>
         </header>
 
-        {/* Example Selector */}
-        <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+        {/* ─── Example Selector ─── */}
+        <div className="glass-card rounded-2xl p-6">
           <ExampleSelector 
             onSelectExample={handleSelectExample}
-            onLoadFile={handleLoadFile}
+            onOpenEditor={handleOpenEditor}
             onSaveFile={handleSaveFile}
           />
         </div>
 
-        {/* Main Visualization */}
-        <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border space-y-8">
+        {/* ─── Main Visualization: Tape + Controls ─── */}
+        <div className="glass-card rounded-2xl p-6 md:p-8 space-y-8">
           <TuringTape
             tape={machineState.tape}
             headPosition={machineState.headPosition}
@@ -329,16 +380,16 @@ const Index = () => {
           />
         </div>
 
-        {/* Live Execution Log and State Diagram */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+        {/* ─── Execution Log + State Diagram ─── */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="glass-card rounded-2xl p-6">
             <ExecutionLog
               log={machineState.executionLog}
               currentEntry={machineState.executionLog[machineState.executionLog.length - 1]}
             />
           </div>
 
-          <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+          <div className="glass-card rounded-2xl p-6">
             <StateDiagram
               states={config.states}
               currentState={machineState.currentState}
@@ -346,9 +397,9 @@ const Index = () => {
           </div>
         </div>
 
-        {/* Computation Metrics */}
+        {/* ─── Computation Metrics ─── */}
         {machineState.metrics && (
-          <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+          <div className="glass-card rounded-2xl p-6">
             <ComputationMetrics
               metrics={machineState.metrics}
               finalTape={machineState.tape}
@@ -356,8 +407,8 @@ const Index = () => {
           </div>
         )}
 
-        {/* State Display */}
-        <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+        {/* ─── State Display ─── */}
+        <div className="glass-card rounded-2xl p-6">
           <StateDisplay
             states={config.states}
             currentState={machineState.currentState}
@@ -366,13 +417,32 @@ const Index = () => {
           />
         </div>
 
-        {/* Transition Table */}
-        <div className="bg-card/50 backdrop-blur rounded-xl p-6 border border-border">
+        {/* ─── Transition Table ─── */}
+        <div className="glass-card rounded-2xl p-6">
           <TransitionTable
             states={config.states}
             currentState={machineState.currentState}
           />
         </div>
+
+        {/* ─── Footer ─── */}
+        <footer className="text-center text-xs text-muted-foreground/50 py-6 space-y-1">
+          <div>
+            Quantum Tape Vision — Interactive Turing Machine Simulator
+          </div>
+          <div>
+            Built by{' '}
+            <a
+              href="https://www.linkedin.com/in/arnav-agnihotri-694173253/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-foreground/60 hover:text-primary transition-colors duration-200 font-medium inline-flex items-center gap-1"
+            >
+              Arnav Agnihotri
+              <Linkedin className="w-3 h-3" />
+            </a>
+          </div>
+        </footer>
       </div>
 
       {/* Tape Input Dialog */}
@@ -381,6 +451,15 @@ const Index = () => {
         onOpenChange={setShowTapeInput}
         onSubmit={handleTapeSubmit}
         currentTape={config.tape}
+      />
+
+      {/* Program Editor Dialog */}
+      <ProgramEditorDialog
+        open={showProgramEditor}
+        onOpenChange={setShowProgramEditor}
+        initialCode={editorInitialCode}
+        onLoadCode={handleLoadConfig}
+        onLoadLocal={handleLoadFile}
       />
     </div>
   );

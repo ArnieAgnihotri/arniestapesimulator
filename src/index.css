@@ -2,85 +2,224 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* ═══════════════════════════════════════════════════════════════
+   QUANTUM TAPE VISION — Design System
+   Professional dual-mode theme with rich animations.
+   All colors use HSL via CSS custom properties.
+   ═══════════════════════════════════════════════════════════════ */
 
 @layer base {
+  /* ─── Light Mode (default :root) ─── */
   :root {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
+    --background: 220 20% 97%;
+    --foreground: 220 25% 10%;
 
-    --card: 224 71% 4%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 25% 10%;
 
-    --popover: 224 71% 4%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 25% 10%;
 
-    --primary: 189 94% 43%;
-    --primary-foreground: 222 47% 11%;
-    --primary-glow: 189 100% 70%;
+    --primary: 238 76% 62%;
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 238 80% 72%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 220 14% 92%;
+    --secondary-foreground: 220 25% 20%;
 
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 220 14% 92%;
+    --muted-foreground: 220 10% 46%;
 
-    --accent: 142 71% 45%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 160 60% 42%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 215 28% 17%;
-    --input: 215 28% 17%;
-    --ring: 189 94% 43%;
+    --border: 220 13% 87%;
+    --input: 220 13% 87%;
+    --ring: 238 76% 62%;
 
     --radius: 0.75rem;
 
-    /* Turing Machine specific colors */
-    --tape-bg: 217 33% 12%;
-    --tape-active: 189 94% 43%;
-    --state-active: 189 94% 43%;
-    --state-accept: 142 71% 45%;
-    --state-reject: 0 84% 60%;
-    --transition-line: 189 70% 50%;
+    /* TM-specific */
+    --tape-bg: 220 14% 94%;
+    --tape-active: 238 76% 62%;
+    --state-active: 238 76% 62%;
+    --state-accept: 160 60% 42%;
+    --state-reject: 0 72% 51%;
+    --transition-line: 238 60% 58%;
+
+    /* Glass */
+    --glass-bg: 0 0% 100% / 0.75;
+    --glass-border: 220 13% 87% / 0.6;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(189 94% 43%), hsl(189 100% 70%));
-    --gradient-bg: linear-gradient(180deg, hsl(222 47% 11%), hsl(224 71% 4%));
-    
-    /* Shadows and effects */
-    --glow-primary: 0 0 30px hsl(189 94% 43% / 0.4);
-    --glow-accent: 0 0 20px hsl(142 71% 45% / 0.3);
-    --glow-destructive: 0 0 20px hsl(0 84% 60% / 0.3);
+    --gradient-primary: linear-gradient(135deg, hsl(238 76% 62%), hsl(238 80% 72%));
+    --gradient-bg: linear-gradient(180deg, hsl(220 20% 97%), hsl(220 20% 94%));
+
+    /* Shadows */
+    --glow-primary: 0 0 24px hsl(238 76% 62% / 0.25);
+    --glow-accent: 0 0 18px hsl(160 60% 42% / 0.2);
+    --glow-destructive: 0 0 18px hsl(0 72% 51% / 0.2);
+    --shadow-card: 0 1px 3px hsl(220 25% 10% / 0.04), 0 4px 16px hsl(220 25% 10% / 0.06);
+    --shadow-card-hover: 0 4px 12px hsl(220 25% 10% / 0.08), 0 8px 32px hsl(220 25% 10% / 0.1);
+  }
+
+  /* ─── Dark Mode ─── */
+  .dark {
+    --background: 228 30% 7%;
+    --foreground: 214 32% 95%;
+
+    --card: 225 30% 9%;
+    --card-foreground: 214 32% 95%;
+
+    --popover: 225 30% 9%;
+    --popover-foreground: 214 32% 95%;
+
+    --primary: 189 94% 43%;
+    --primary-foreground: 228 30% 7%;
+    --primary-glow: 189 100% 68%;
+
+    --secondary: 220 26% 14%;
+    --secondary-foreground: 214 32% 95%;
+
+    --muted: 220 26% 14%;
+    --muted-foreground: 215 18% 58%;
+
+    --accent: 160 60% 42%;
+    --accent-foreground: 228 30% 7%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 214 32% 95%;
+
+    --border: 220 20% 16%;
+    --input: 220 20% 16%;
+    --ring: 189 94% 43%;
+
+    /* TM-specific */
+    --tape-bg: 220 26% 11%;
+    --tape-active: 189 94% 43%;
+    --state-active: 189 94% 43%;
+    --state-accept: 160 60% 42%;
+    --state-reject: 0 72% 55%;
+    --transition-line: 189 70% 50%;
+
+    /* Glass */
+    --glass-bg: 225 30% 9% / 0.65;
+    --glass-border: 220 20% 20% / 0.5;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(189 94% 43%), hsl(189 100% 68%));
+    --gradient-bg: linear-gradient(180deg, hsl(228 30% 7%), hsl(225 30% 4%));
+
+    /* Shadows */
+    --glow-primary: 0 0 28px hsl(189 94% 43% / 0.35);
+    --glow-accent: 0 0 18px hsl(160 60% 42% / 0.25);
+    --glow-destructive: 0 0 18px hsl(0 72% 55% / 0.25);
+    --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.2), 0 4px 16px hsl(0 0% 0% / 0.25);
+    --shadow-card-hover: 0 4px 12px hsl(0 0% 0% / 0.3), 0 8px 32px hsl(0 0% 0% / 0.35);
   }
 }
 
+/* ─── Base Resets ─── */
 @layer base {
   * {
     @apply border-border;
   }
 
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     @apply bg-background text-foreground;
-    background: linear-gradient(180deg, hsl(222 47% 11%), hsl(224 71% 4%));
+    background: var(--gradient-bg);
     min-height: 100vh;
+    transition: background 0.4s ease, color 0.3s ease;
   }
 }
 
+/* ─── Keyframe Animations ─── */
+@keyframes glow {
+  0% { box-shadow: 0 0 8px hsl(var(--primary) / 0.15); }
+  100% { box-shadow: 0 0 28px hsl(var(--primary) / 0.5); }
+}
+
+@keyframes breathe {
+  0%, 100% { box-shadow: 0 0 6px hsl(var(--primary) / 0.2), 0 0 16px hsl(var(--primary) / 0.08); }
+  50% { box-shadow: 0 0 14px hsl(var(--primary) / 0.45), 0 0 36px hsl(var(--primary) / 0.15); }
+}
+
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 8px hsl(var(--primary) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+  }
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes headBounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+  60% { transform: translateY(-3px); }
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes borderGlow {
+  0%, 100% { border-color: hsl(var(--primary) / 0.3); }
+  50% { border-color: hsl(var(--primary) / 0.7); }
+}
+
+@keyframes slideInLeft {
+  from { transform: translateX(-100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ─── Utility Classes ─── */
 @layer utilities {
   .glow-primary {
-    box-shadow: 0 0 30px hsl(189 94% 43% / 0.4);
+    box-shadow: var(--glow-primary);
   }
-  
+
   .glow-accent {
-    box-shadow: 0 0 20px hsl(142 71% 45% / 0.3);
+    box-shadow: var(--glow-accent);
   }
-  
+
   .glow-destructive {
-    box-shadow: 0 0 20px hsl(0 84% 60% / 0.3);
+    box-shadow: var(--glow-destructive);
   }
 
   .animate-pulse-slow {
@@ -90,13 +229,109 @@ All colors MUST be HSL.
   .animate-glow {
     animation: glow 2s ease-in-out infinite alternate;
   }
-}
 
-@keyframes glow {
-  from {
-    box-shadow: 0 0 10px hsl(189 94% 43% / 0.2);
+  .animate-breathe {
+    animation: breathe 3s ease-in-out infinite;
   }
-  to {
-    box-shadow: 0 0 30px hsl(189 94% 43% / 0.6);
+
+  .animate-pulse-ring {
+    animation: pulseRing 1.5s ease-out infinite;
+  }
+
+  .animate-fade-slide-in {
+    animation: fadeSlideIn 0.4s ease-out both;
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(90deg, transparent 30%, hsl(var(--primary) / 0.08) 50%, transparent 70%);
+    background-size: 200% 100%;
+    animation: shimmer 3s ease-in-out infinite;
+  }
+
+  .animate-float {
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .animate-head-bounce {
+    animation: headBounce 1s ease-in-out infinite;
+  }
+
+  .animate-gradient-shift {
+    background-size: 200% 200%;
+    animation: gradientShift 4s ease infinite;
+  }
+
+  .animate-border-glow {
+    animation: borderGlow 2s ease-in-out infinite;
+  }
+
+  /* Card hover lift */
+  .card-hover-lift {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  }
+  .card-hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Glass card */
+  .glass-card {
+    background: hsl(var(--glass-bg));
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid hsl(var(--glass-border));
+    box-shadow: var(--shadow-card);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  }
+  .glass-card:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Section header gradient underline */
+  .section-header {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .section-header::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--gradient-primary);
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .section-header:hover::after,
+  .section-header.active::after {
+    width: 100%;
+  }
+
+  /* Font families */
+  .font-sans {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  .font-mono {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+  }
+
+  /* Scrollbar hide */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Theme transition */
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease !important;
   }
 }

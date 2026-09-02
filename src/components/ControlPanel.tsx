@@ -35,18 +35,22 @@ export const ControlPanel = ({
     fast: '🏃 Fast (50ms)',
     instant: '⚡ Instant',
   };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {/* Top row: title + step counter + speed selector */}
       <div className="flex items-center justify-between flex-wrap gap-4">
-        <div className="space-y-1">
-          <h3 className="text-2xl font-bold text-foreground">Controls</h3>
-          <p className="text-sm text-muted-foreground">Step: {step}</p>
+        <div className="flex items-center gap-3">
+          <h3 className="section-header text-lg font-bold text-foreground tracking-tight">Controls</h3>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary/50 border border-border text-xs font-mono text-muted-foreground">
+            Step: <span className="text-foreground font-semibold">{step}</span>
+          </span>
         </div>
         
         <div className="flex items-center gap-2">
           <Gauge className="w-4 h-4 text-primary" />
           <Select value={speed} onValueChange={(value) => onSpeedChange(value as ExecutionSpeed)}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger className="w-[180px] bg-secondary/30 border-border hover:bg-secondary/50 transition-colors">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -59,15 +63,17 @@ export const ControlPanel = ({
         </div>
       </div>
 
-      <div className="flex gap-3 flex-wrap">
+      {/* Button group */}
+      <div className="flex gap-2.5 flex-wrap">
         {!isRunning ? (
           <Button
             onClick={onPlay}
             disabled={isHalted}
             size="lg"
-            className="bg-primary hover:bg-primary/90 text-primary-foreground glow-primary"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40"
+            style={!isHalted ? { boxShadow: 'var(--glow-primary)' } : undefined}
           >
-            <Play className="w-5 h-5 mr-2" />
+            <Play className="w-4 h-4 mr-2" />
             Run
           </Button>
         ) : (
@@ -75,9 +81,10 @@ export const ControlPanel = ({
             onClick={onPause}
             size="lg"
             variant="destructive"
-            className="glow-destructive"
+            className="transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+            style={{ boxShadow: 'var(--glow-destructive)' }}
           >
-            <Pause className="w-5 h-5 mr-2" />
+            <Pause className="w-4 h-4 mr-2" />
             Pause
           </Button>
         )}
@@ -87,9 +94,9 @@ export const ControlPanel = ({
           disabled={isRunning || isHalted}
           size="lg"
           variant="outline"
-          className="border-primary/50 hover:border-primary hover:bg-primary/10"
+          className="border-border hover:border-primary hover:bg-primary/5 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40"
         >
-          <SkipForward className="w-5 h-5 mr-2" />
+          <SkipForward className="w-4 h-4 mr-2" />
           Step
         </Button>
 
@@ -97,9 +104,9 @@ export const ControlPanel = ({
           onClick={onReset}
           size="lg"
           variant="outline"
-          className="border-accent/50 hover:border-accent hover:bg-accent/10"
+          className="border-border hover:border-accent hover:bg-accent/5 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
         >
-          <RotateCcw className="w-5 h-5 mr-2" />
+          <RotateCcw className="w-4 h-4 mr-2" />
           Reset
         </Button>
 
@@ -107,18 +114,23 @@ export const ControlPanel = ({
           onClick={onCustomInput}
           size="lg"
           variant="outline"
-          className="border-secondary/50 hover:border-secondary hover:bg-secondary/10"
+          className="border-border hover:border-primary/60 hover:bg-primary/5 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
         >
-          <Edit className="w-5 h-5 mr-2" />
+          <Edit className="w-4 h-4 mr-2" />
           Custom Input
         </Button>
       </div>
 
-      <div className="text-xs text-muted-foreground border-t border-border pt-3 mt-3">
-        <div className="flex items-center gap-2">
-          <Keyboard className="w-3 h-3" />
-          <span>Keyboard: [Enter] Step | [Space] Run/Pause | [R] Reset</span>
-        </div>
+      {/* Keyboard hints */}
+      <div className="flex items-center gap-2 text-[11px] text-muted-foreground/60 border-t border-border/50 pt-3 mt-1">
+        <Keyboard className="w-3 h-3" />
+        <span className="flex items-center gap-2 flex-wrap">
+          <kbd className="px-1.5 py-0.5 rounded bg-secondary/50 border border-border text-[10px] font-mono">Enter</kbd> Step
+          <span className="text-muted-foreground/30">·</span>
+          <kbd className="px-1.5 py-0.5 rounded bg-secondary/50 border border-border text-[10px] font-mono">Space</kbd> Run/Pause
+          <span className="text-muted-foreground/30">·</span>
+          <kbd className="px-1.5 py-0.5 rounded bg-secondary/50 border border-border text-[10px] font-mono">R</kbd> Reset
+        </span>
       </div>
     </div>
   );

@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "Fira Code", "Cascadia Code", "monospace"],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -81,8 +85,30 @@ export default {
           "100%": { transform: "translateX(10px)" },
         },
         "glow": {
-          "0%": { boxShadow: "0 0 10px hsl(189 94% 43% / 0.2)" },
-          "100%": { boxShadow: "0 0 30px hsl(189 94% 43% / 0.6)" },
+          "0%": { boxShadow: "0 0 8px hsl(var(--primary) / 0.15)" },
+          "100%": { boxShadow: "0 0 28px hsl(var(--primary) / 0.5)" },
+        },
+        "breathe": {
+          "0%, 100%": { boxShadow: "0 0 6px hsl(var(--primary) / 0.2), 0 0 16px hsl(var(--primary) / 0.08)" },
+          "50%": { boxShadow: "0 0 14px hsl(var(--primary) / 0.45), 0 0 36px hsl(var(--primary) / 0.15)" },
+        },
+        "pulse-ring": {
+          "0%": { boxShadow: "0 0 0 0 hsl(var(--primary) / 0.4)" },
+          "70%": { boxShadow: "0 0 0 8px hsl(var(--primary) / 0)" },
+          "100%": { boxShadow: "0 0 0 0 hsl(var(--primary) / 0)" },
+        },
+        "fade-slide-in": {
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "float": {
+          "0%, 100%": { transform: "translateY(0px)" },
+          "50%": { transform: "translateY(-4px)" },
+        },
+        "head-bounce": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "40%": { transform: "translateY(-6px)" },
+          "60%": { transform: "translateY(-3px)" },
         },
       },
       animation: {
@@ -91,6 +117,11 @@ export default {
         "slide-left": "slide-left 0.3s ease-out",
         "slide-right": "slide-right 0.3s ease-out",
         "glow": "glow 2s ease-in-out infinite alternate",
+        "breathe": "breathe 3s ease-in-out infinite",
+        "pulse-ring": "pulse-ring 1.5s ease-out infinite",
+        "fade-slide-in": "fade-slide-in 0.4s ease-out both",
+        "float": "float 4s ease-in-out infinite",
+        "head-bounce": "head-bounce 1s ease-in-out infinite",
       },
     },
   },
