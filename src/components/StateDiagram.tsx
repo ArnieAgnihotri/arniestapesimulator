@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { State } from '@/types/turing-machine';
 import { Network, ChevronRight } from 'lucide-react';
 
@@ -6,7 +7,7 @@ interface StateDiagramProps {
   currentState: string;
 }
 
-export const StateDiagram = ({ states, currentState }: StateDiagramProps) => {
+export const StateDiagram = memo(({ states, currentState }: StateDiagramProps) => {
   const stateArray = Array.from(states.values());
   
   return (
@@ -87,4 +88,4 @@ export const StateDiagram = ({ states, currentState }: StateDiagramProps) => {
       </div>
     </div>
   );
-};
+});

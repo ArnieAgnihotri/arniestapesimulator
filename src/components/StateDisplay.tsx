@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { State } from '@/types/turing-machine';
 
 interface StateDisplayProps {
@@ -7,7 +8,7 @@ interface StateDisplayProps {
   isAccepted: boolean;
 }
 
-export const StateDisplay = ({ states, currentState, isHalted, isAccepted }: StateDisplayProps) => {
+export const StateDisplay = memo(({ states, currentState, isHalted, isAccepted }: StateDisplayProps) => {
   const stateArray = Array.from(states.values());
 
   return (
@@ -87,4 +88,4 @@ export const StateDisplay = ({ states, currentState, isHalted, isAccepted }: Sta
       )}
     </div>
   );
-};
+});

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Play, Pause, RotateCcw, SkipForward, Gauge, Keyboard, Edit } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -17,7 +18,7 @@ interface ControlPanelProps {
   onCustomInput: () => void;
 }
 
-export const ControlPanel = ({
+export const ControlPanel = memo(({
   isRunning,
   isHalted,
   step,
@@ -134,4 +135,4 @@ export const ControlPanel = ({
       </div>
     </div>
   );
-};
+});

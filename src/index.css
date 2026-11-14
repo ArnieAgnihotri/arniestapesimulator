@@ -277,8 +277,8 @@
   /* Glass card */
   .glass-card {
     background: hsl(var(--glass-bg));
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(8px) saturate(1.4);
+    -webkit-backdrop-filter: blur(8px) saturate(1.4);
     border: 1px solid hsl(var(--glass-border));
     box-shadow: var(--shadow-card);
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
@@ -329,9 +329,8 @@
 
   /* Theme transition */
   .theme-transition,
-  .theme-transition *,
-  .theme-transition *::before,
-  .theme-transition *::after {
+  .theme-transition::before,
+  .theme-transition::after {
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease !important;
   }
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { TuringMachine, EXAMPLES } from '@/lib/turing-machine';
-import { TuringMachineConfig } from '@/types/turing-machine';
+import { State, Transition, TuringMachineConfig } from '@/types/turing-machine';
 import { TuringTape } from '@/components/TuringTape';
 import { StateDisplay } from '@/components/StateDisplay';
 import { ControlPanel, ExecutionSpeed } from '@/components/ControlPanel';
@@ -27,6 +27,18 @@ const Index = () => {
   const [editorInitialCode, setEditorInitialCode] = useState('');
   const [isDark, setIsDark] = useState(true);
   const intervalRef = useRef<number | null>(null);
+  const animationFrameRef = useRef<number | null>(null);
+
+  const clearExecutionSchedules = useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (animationFrameRef.current !== null) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
+    }
+  }, []);
 
   // Theme toggle
   const toggleTheme = useCallback(() => {
@@ -45,43 +57,19 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
-  }, []);
+    return clearExecutionSchedules;
+  }, [clearExecutionSchedules]);
 
-  useEffect(() => {
-    const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && !machineState.isRunning && !machineState.isHalted) {
-        handleStep();
-      } else if (e.key === ' ') {
-        e.preventDefault();
-        if (machineState.isRunning) {
-          handlePause();
-        } else if (!machineState.isHalted) {
-          handlePlay();
-        }
-      } else if (e.key.toLowerCase() === 'r') {
-        handleReset();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [machineState.isRunning, machineState.isHalted]);
-
-  const getSpeedDelay = (speed: ExecutionSpeed): number => {
+  const getSpeedDelay = useCallback((speed: ExecutionSpeed): number => {
     switch (speed) {
       case 'slow': return 500;
       case 'medium': return 200;
       case 'fast': return 50;
       case 'instant': return 0;
     }
-  };
+  }, []);
 
-  const handlePlay = () => {
+  const handlePlay = useCallback(() => {
     if (machineState.isHalted) {
       toast.error('Machine has halted. Reset to continue.');
       return;
@@ -93,21 +81,36 @@ const Index = () => {
     const delay = getSpeedDelay(speed);
 
     if (delay === 0) {
-      // Instant mode - run to completion
-      while (machine.step()) {
-        // Keep stepping
-      }
-      const finalState = machine.getState();
-      setMachineState(finalState);
-      machine.setRunning(false);
-      
-      if (finalState.isHalted) {
-        toast.success(
-          finalState.isAccepted
-            ? '✓ Machine accepted the input!'
-            : '✗ Machine rejected the input.'
-        );
-      }
+      const runBatch = () => {
+        animationFrameRef.current = null;
+        let canContinue = true;
+
+        for (let steps = 0; steps < 500; steps++) {
+          canContinue = machine.step();
+          if (!canContinue) break;
+        }
+
+        const newState = machine.getState();
+        if (!canContinue || newState.isHalted) {
+          machine.setRunning(false);
+          const finalState = machine.getState();
+          setMachineState(finalState);
+
+          if (finalState.isHalted) {
+            toast.success(
+              finalState.isAccepted
+                ? '✓ Machine accepted the input!'
+                : '✗ Machine rejected the input.'
+            );
+          }
+          return;
+        }
+
+        setMachineState(newState);
+        animationFrameRef.current = requestAnimationFrame(runBatch);
+      };
+
+      animationFrameRef.current = requestAnimationFrame(runBatch);
     } else {
       intervalRef.current = window.setInterval(() => {
         const canContinue = machine.step();
@@ -115,7 +118,7 @@ const Index = () => {
         setMachineState(newState);
 
         if (!canContinue || newState.isHalted) {
-          if (intervalRef.current) {
+          if (intervalRef.current !== null) {
             clearInterval(intervalRef.current);
             intervalRef.current = null;
           }
@@ -131,19 +134,16 @@ const Index = () => {
         }
       }, delay);
     }
-  };
+  }, [getSpeedDelay, machine, machineState.isHalted, speed]);
 
-  const handlePause = () => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
+  const handlePause = useCallback(() => {
+    clearExecutionSchedules();
     machine.setRunning(false);
     setMachineState({ ...machine.getState(), isRunning: false });
     toast.info('Paused');
-  };
+  }, [clearExecutionSchedules, machine]);
 
-  const handleStep = () => {
+  const handleStep = useCallback(() => {
     if (machineState.isHalted) {
       toast.error('Machine has halted. Reset to continue.');
       return;
@@ -162,40 +162,32 @@ const Index = () => {
         );
       }
     }
-  };
+  }, [machine, machineState.isHalted]);
 
-  const handleReset = () => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    
+  const handleReset = useCallback(() => {
+    clearExecutionSchedules();
     machine.reset(config.tape);
     setMachineState(machine.getState());
     toast.info('Machine reset');
-  };
+  }, [clearExecutionSchedules, config.tape, machine]);
 
-  const handleSelectExample = (example: 'unaryAdder' | 'binaryIncrement' | 'palindrome' | 'binaryCopier') => {
+  const handleSelectExample = useCallback((example: 'unaryAdder' | 'binaryIncrement' | 'palindrome' | 'binaryCopier') => {
     const newConfig = EXAMPLES[example]();
     const code = configToCode(newConfig);
     setEditorInitialCode(code);
     setShowProgramEditor(true);
-  };
+  }, []);
 
-  const handleOpenEditor = () => {
+  const handleOpenEditor = useCallback(() => {
     setEditorInitialCode(configToCode(config));
     setShowProgramEditor(true);
-  };
+  }, [config]);
 
-  const handleLoadConfig = (configText: string) => {
+  const handleLoadConfig = useCallback((configText: string) => {
     try {
       const newConfig = parseCodeToConfig(configText);
-      
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-      
+
+      clearExecutionSchedules();
       setConfig(newConfig);
       const newMachine = new TuringMachine(newConfig, newConfig.tape);
       setMachine(newMachine);
@@ -205,9 +197,9 @@ const Index = () => {
     } catch (error: any) {
       toast.error(`Compilation Error: ${error.message}`);
     }
-  };
+  }, [clearExecutionSchedules]);
 
-  const handleLoadFile = async (file: File) => {
+  const handleLoadFile = useCallback(async (file: File) => {
     try {
       const text = await file.text();
       let code = text;
@@ -242,9 +234,9 @@ const Index = () => {
     } catch (error) {
       toast.error('Failed to read program file');
     }
-  };
+  }, []);
 
-  const handleSaveFile = () => {
+  const handleSaveFile = useCallback(() => {
     try {
       const code = configToCode(config);
       const blob = new Blob([code], { type: 'text/plain' });
@@ -258,9 +250,9 @@ const Index = () => {
     } catch (error) {
       toast.error('Failed to save program');
     }
-  };
+  }, [config]);
 
-  const handleSpeedChange = (newSpeed: ExecutionSpeed) => {
+  const handleSpeedChange = useCallback((newSpeed: ExecutionSpeed) => {
     setSpeed(newSpeed);
     
     // If running, restart with new speed
@@ -268,18 +260,14 @@ const Index = () => {
       handlePause();
       setTimeout(() => handlePlay(), 100);
     }
-  };
+  }, [handlePause, handlePlay, machineState.isRunning]);
 
-  const handleCustomInput = () => {
+  const handleCustomInput = useCallback(() => {
     setShowTapeInput(true);
-  };
+  }, []);
 
-  const handleTapeSubmit = (newTape: string[]) => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    
+  const handleTapeSubmit = useCallback((newTape: string[]) => {
+    clearExecutionSchedules();
     const newConfig = { ...config, tape: newTape };
     setConfig(newConfig);
     
@@ -288,7 +276,27 @@ const Index = () => {
     setMachineState(newMachine.getState());
     
     toast.success('Custom tape loaded successfully');
-  };
+  }, [clearExecutionSchedules, config]);
+
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !machineState.isRunning && !machineState.isHalted) {
+        handleStep();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        if (machineState.isRunning) {
+          handlePause();
+        } else if (!machineState.isHalted) {
+          handlePlay();
+        }
+      } else if (e.key.toLowerCase() === 'r') {
+        handleReset();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [handlePause, handlePlay, handleReset, handleStep, machineState.isHalted, machineState.isRunning]);
 
   return (
     <div className="min-h-screen p-4 md:p-6 lg:p-8">

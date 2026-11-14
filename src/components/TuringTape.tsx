@@ -1,10 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 interface TuringTapeProps {
   tape: string[];
   headPosition: number;
   blank: string;
 }
+
+interface TapeCellProps {
+  symbol: string;
+  isHead: boolean;
+}
+
+const TapeCell = memo(({ symbol, isHead }: TapeCellProps) => (
+  <div
+    className={`
+      w-16 h-16 flex items-center justify-center
+      rounded-xl font-mono text-xl font-bold
+      transition-colors duration-300 ease-out select-none flex-shrink-0
+      ${isHead
+        ? 'border-2 border-primary bg-primary/15 text-primary'
+        : 'border border-border bg-card text-foreground hover:border-primary/30'
+      }
+    `}
+    style={isHead ? { boxShadow: 'var(--glow-primary)' } : undefined}
+  >
+    {symbol === '_' ? <span className="text-muted-foreground/50">␣</span> : symbol}
+  </div>
+));
 
 export const TuringTape = ({ tape, headPosition, blank }: TuringTapeProps) => {
   const tapeRef = useRef<HTMLDivElement>(null);
@@ -85,26 +107,9 @@ export const TuringTape = ({ tape, headPosition, blank }: TuringTapeProps) => {
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', paddingTop: '36px' }}
         >
           <div className="flex gap-1.5 min-w-max px-8">
-            {visibleTape.map((symbol, index) => {
-              const isHead = index === headPosition;
-              return (
-                <div
-                  key={index}
-                  className={`
-                    w-16 h-16 flex items-center justify-center
-                    rounded-xl font-mono text-xl font-bold
-                    transition-colors duration-300 ease-out select-none flex-shrink-0
-                    ${isHead
-                      ? 'border-2 border-primary bg-primary/15 text-primary'
-                      : 'border border-border bg-card text-foreground hover:border-primary/30'
-                    }
-                  `}
-                  style={isHead ? { boxShadow: 'var(--glow-primary)' } : undefined}
-                >
-                  {symbol === '_' ? <span className="text-muted-foreground/50">␣</span> : symbol}
-                </div>
-              );
-            })}
+            {visibleTape.map((symbol, index) => (
+              <TapeCell key={index} symbol={symbol} isHead={index === headPosition} />
+            ))}
           </div>
         </div>
       </div>

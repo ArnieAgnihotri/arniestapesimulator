@@ -43,13 +43,13 @@ export function parseCodeToConfig(code: string): TuringMachineConfig {
   
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
-    // Remove comments and trim
-    const commentIdx = line.indexOf('#');
-    if (commentIdx !== -1) {
-      line = line.substring(0, commentIdx);
-    }
+    // Trim first, then skip pure comment lines (lines whose first non-whitespace
+    // character is '#').  Do NOT strip inline '#' — it is a valid tape symbol
+    // used in programs like x#x (Problem 60) and must not be treated as a
+    // comment when it appears inside a transition rule or tape declaration.
     line = line.trim();
     if (!line) continue;
+    if (line.startsWith('#')) continue; // pure comment line
     
     if (line.startsWith('initial:')) {
       initialState = line.substring('initial:'.length).trim();
@@ -96,7 +96,24 @@ export function parseCodeToConfig(code: string): TuringMachineConfig {
   }
   
   if (!initialState) throw new Error("Missing initial state (e.g. 'initial: q0')");
-  
+
+  // ── Auto-flag implicit halt states by conventional name ──────────────────
+  // The student assignment syntax does not require "qaccept: accept" lines.
+  // Any state whose name is exactly "qaccept" (or starts with "accept") is
+  // automatically an accept state; any named "qreject" (or starts with
+  // "reject") is automatically a reject state, unless the program already set
+  // an explicit flag via "state: accept / state: reject" declarations.
+  for (const [name, state] of states) {
+    if (!state.isAccept && !state.isReject) {
+      const lower = name.toLowerCase();
+      if (lower === 'qaccept' || lower === 'accept' || lower.startsWith('qaccept')) {
+        state.isAccept = true;
+      } else if (lower === 'qreject' || lower === 'reject' || lower.startsWith('qreject')) {
+        state.isReject = true;
+      }
+    }
+  }
+
   return {
     initialState,
     blank,

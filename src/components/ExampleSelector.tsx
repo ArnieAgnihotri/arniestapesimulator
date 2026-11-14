@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { BookOpen, Download, Plus, ArrowUpDown, Binary, Copy, Code } from 'lucide-react';
-import { useRef } from 'react';
+import { memo } from 'react';
 
 interface ExampleSelectorProps {
   onSelectExample: (example: 'unaryAdder' | 'binaryIncrement' | 'palindrome' | 'binaryCopier') => void;
@@ -39,10 +39,7 @@ const examples = [
   },
 ];
 
-export const ExampleSelector = ({ onSelectExample, onOpenEditor, onSaveFile }: ExampleSelectorProps) => {
-
-
-
+export const ExampleSelector = memo(({ onSelectExample, onOpenEditor, onSaveFile }: ExampleSelectorProps) => {
   return (
     <div className="space-y-5">
       {/* Header row */}
@@ -102,4 +99,4 @@ export const ExampleSelector = ({ onSelectExample, onOpenEditor, onSaveFile }: E
       </div>
     </div>
   );
-};
+});

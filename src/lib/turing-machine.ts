@@ -48,8 +48,8 @@ export class TuringMachine {
       return false;
     }
 
-    // Read current symbol
-    const currentSymbol = this.state.tape[this.state.headPosition] || this.config.blank;
+    // Read current symbol — use ?? (nullish) not || so '0' / '' are not coerced to blank
+    const currentSymbol = this.state.tape[this.state.headPosition] ?? this.config.blank;
     const transition = currentState.transitions.get(currentSymbol);
 
     if (!transition) {
@@ -74,7 +74,12 @@ export class TuringMachine {
     
     // Move head
     if (transition.move === 'L') {
-      this.state.headPosition = Math.max(0, this.state.headPosition - 1);
+      if (this.state.headPosition === 0) {
+        // Extend tape leftward: prepend a blank and keep head at 0
+        this.state.tape.unshift(this.config.blank);
+      } else {
+        this.state.headPosition--;
+      }
     } else if (transition.move === 'R') {
       this.state.headPosition++;
       // Extend tape if needed

@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react';
 import { State } from '@/types/turing-machine';
 import { TableProperties } from 'lucide-react';
 
@@ -6,23 +7,24 @@ interface TransitionTableProps {
   currentState: string;
 }
 
-export const TransitionTable = ({ states, currentState }: TransitionTableProps) => {
-  // Filter to only non-terminal states (states with transitions)
-  const stateArray = Array.from(states.values()).filter(s => !s.isAccept && !s.isReject);
-
-  // Collect all unique input symbols across every state's transitions
-  const symbolSet = new Set<string>();
-  stateArray.forEach(state => {
-    state.transitions.forEach((_, symbol) => {
-      symbolSet.add(symbol);
+export const TransitionTable = memo(({ states, currentState }: TransitionTableProps) => {
+  const stateArray = useMemo(
+    () => Array.from(states.values()).filter(s => !s.isAccept && !s.isReject),
+    [states],
+  );
+  const symbols = useMemo(() => {
+    const symbolSet = new Set<string>();
+    stateArray.forEach(state => {
+      state.transitions.forEach((_, symbol) => {
+        symbolSet.add(symbol);
+      });
     });
-  });
-  const symbols = Array.from(symbolSet).sort((a, b) => {
-    // Sort: digits first, then letters, then special chars like '_'
-    if (a === '_') return 1;
-    if (b === '_') return -1;
-    return a.localeCompare(b);
-  });
+    return Array.from(symbolSet).sort((a, b) => {
+      if (a === '_') return 1;
+      if (b === '_') return -1;
+      return a.localeCompare(b);
+    });
+  }, [stateArray]);
 
   return (
     <div className="space-y-4">
@@ -167,4 +169,4 @@ export const TransitionTable = ({ states, currentState }: TransitionTableProps) 
       </div>
     </div>
   );
-};
+});

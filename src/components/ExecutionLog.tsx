@@ -1,13 +1,19 @@
+import { memo } from 'react';
 import { ExecutionLogEntry } from '@/types/turing-machine';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Activity, Terminal } from 'lucide-react';
+
+const MAX_VISIBLE_LOG_ENTRIES = 150;
 
 interface ExecutionLogProps {
   log: ExecutionLogEntry[];
   currentEntry?: ExecutionLogEntry;
 }
 
-export const ExecutionLog = ({ log, currentEntry }: ExecutionLogProps) => {
+export const ExecutionLog = memo(({ log, currentEntry }: ExecutionLogProps) => {
+  const visibleEntryCount = Math.min(log.length, MAX_VISIBLE_LOG_ENTRIES);
+  const hiddenEntryCount = log.length - visibleEntryCount;
+
   return (
     <div className="space-y-4">
       <div className="section-header">
@@ -49,6 +55,11 @@ export const ExecutionLog = ({ log, currentEntry }: ExecutionLogProps) => {
           <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
           <span className="text-[11px] font-mono text-muted-foreground">execution_history</span>
           <span className="ml-auto text-[10px] font-mono text-muted-foreground/50">{log.length} steps</span>
+          {hiddenEntryCount > 0 && (
+            <span className="text-[10px] font-mono text-muted-foreground/50">
+              {hiddenEntryCount} earlier hidden
+            </span>
+          )}
         </div>
         <ScrollArea className="h-[260px]">
           <div className="p-3 space-y-1.5">
@@ -57,27 +68,30 @@ export const ExecutionLog = ({ log, currentEntry }: ExecutionLogProps) => {
                 Awaiting execution...
               </p>
             ) : (
-              log.slice().reverse().map((entry, index) => (
-                <div
-                  key={entry.step}
-                  className={`
-                    px-3 py-2 rounded-lg text-xs font-mono transition-all duration-200
-                    ${index === 0
-                      ? 'bg-primary/5 border border-primary/20 text-foreground'
-                      : 'bg-transparent hover:bg-secondary/30 text-muted-foreground'
-                    }
-                  `}
-                >
-                  <span className={`font-bold mr-2 ${index === 0 ? 'text-primary' : 'text-muted-foreground/60'}`}>
-                    [{String(entry.step).padStart(3, '0')}]
-                  </span>
-                  <span>{entry.actionTaken}</span>
-                </div>
-              ))
+              Array.from({ length: visibleEntryCount }, (_, index) => {
+                const entry = log[log.length - 1 - index];
+                return (
+                  <div
+                    key={entry.step}
+                    className={`
+                      px-3 py-2 rounded-lg text-xs font-mono transition-all duration-200
+                      ${index === 0
+                        ? 'bg-primary/5 border border-primary/20 text-foreground'
+                        : 'bg-transparent hover:bg-secondary/30 text-muted-foreground'
+                      }
+                    `}
+                  >
+                    <span className={`font-bold mr-2 ${index === 0 ? 'text-primary' : 'text-muted-foreground/60'}`}>
+                      [{String(entry.step).padStart(3, '0')}]
+                    </span>
+                    <span>{entry.actionTaken}</span>
+                  </div>
+                );
+              })
             )}
           </div>
         </ScrollArea>
       </div>
     </div>
   );
-};
+});
